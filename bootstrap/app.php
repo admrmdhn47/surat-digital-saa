@@ -15,5 +15,30 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Catat ringkasan exception secara aman ke logger FrankenPHP/Vercel di production
+        // tanpa mengaktifkan APP_DEBUG dan tanpa mencatat data sensitif (cookie/key/header).
+        $exceptions->reportable(function (\Throwable $e): void {
+            if (! app()->environment('production')) {
+                return;
+            }
+
+            try {
+                $summary = sprintf(
+                    '[Laravel Exception] %s: %s (%s:%d)',
+                    $e::class,
+                    $e->getMessage(),
+                    basename($e->getFile()),
+                    $e->getLine()
+                );
+
+                if (function_exists('frankenphp_log')) {
+                    $level = defined('FRANKENPHP_LOG_LEVEL_ERROR') ? FRANKENPHP_LOG_LEVEL_ERROR : 3;
+                    frankenphp_log($summary, $level);
+                } else {
+                    error_log($summary);
+                }
+            } catch (\Throwable) {
+                // Jangan pernah memicu error baru dari mekanisme logging.
+            }
+        });
     })->create();

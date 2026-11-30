@@ -40,7 +40,8 @@ RUN install-php-extensions \
     opcache \
     zip
 
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'variables_order = "EGPCS"\n' > "$PHP_INI_DIR/conf.d/99-env.ini"
 
 WORKDIR /app
 

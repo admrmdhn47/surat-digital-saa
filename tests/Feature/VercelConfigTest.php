@@ -29,6 +29,7 @@ class VercelConfigTest extends TestCase
         $this->assertStringContainsString('FROM node:22-alpine AS assets', $dockerfile);
         $this->assertStringContainsString('FROM composer:2 AS vendor', $dockerfile);
         $this->assertStringContainsString('FROM dunglas/frankenphp:1-php8.4-alpine', $dockerfile);
+        $this->assertStringContainsString('variables_order = "EGPCS"', $dockerfile);
         $this->assertStringContainsString('COPY Caddyfile /etc/frankenphp/Caddyfile', $dockerfile);
         $this->assertStringContainsString('CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]', $dockerfile);
         $this->assertStringContainsString('npm run build', $dockerfile);
