@@ -1,7 +1,7 @@
 /**
- * Centralized Dual-Audio Manager
- * Mengelola Musik 1 (latar membaca) dan Musik 2 (lagu penutup) dengan
- * fade-in/fade-out halus, proteksi tumpang tindih, dan penanganan error aman.
+ * Single-Track Gentle Audio Manager
+ * Mengelola tepat satu instance Audio (letter-music.mp3) dengan fade-in 2–4 detik,
+ * kontrol minimal Play/Pause & Mute/Unmute, serta penanganan error aman.
  */
 
 const clampVolume = (value) => {
@@ -14,105 +14,37 @@ const clampVolume = (value) => {
 
 export function createAudioManager(config, options = {}) {
     const AudioConstructor = options.AudioConstructor || window.Audio;
-    const onStateChange = typeof options.onStateChange === 'function' ? options.onStateChange : () => {};
+    const onStateChange = typeof options.onStateChange === 'function' ? options.onStateChange : () => { };
 
-    const fadeDurationMs = Math.max(200, Number(config?.fadeDurationMs) || 1800);
-    const softPauseFadeMs = 320;
+    const fadeInMs = Math.max(500, Number(config?.fadeInMs) || 3000);
+    const softToggleFadeMs = 360;
     const fadeStepMs = 30;
+    const targetVolume = clampVolume(config?.letter?.volume ?? 0.28);
 
-    const volumes = {
-        letter: clampVolume(config?.letter?.volume ?? 0.3),
-        ending: clampVolume(config?.ending?.volume ?? 0.65),
-    };
-
-    const tracks = {
-        letter: null,
-        ending: null,
-    };
-
-    const activeFades = new Map();
+    let audio = null;
+    let fadeTimerId = null;
 
     const state = {
         hasOpened: false,
-        activeTrack: 'none',
+        isPlaying: false,
         isMuted: false,
-        playing: {
-            letter: false,
-            ending: false,
-        },
-        startedOnce: {
-            letter: false,
-            ending: false,
-        },
-        unavailable: {
-            letter: false,
-            ending: false,
-        },
-        blocked: {
-            letter: false,
-            ending: false,
-        },
-        volumes: { ...volumes },
+        unavailable: false,
+        blocked: false,
+        volume: targetVolume,
     };
 
     const notify = () => {
-        onStateChange({
-            ...state,
-            playing: { ...state.playing },
-            startedOnce: { ...state.startedOnce },
-            unavailable: { ...state.unavailable },
-            blocked: { ...state.blocked },
-            volumes: { ...state.volumes },
-        });
+        onStateChange({ ...state });
     };
 
-    const createTrack = (name, src, loop) => {
-        if (!src || typeof AudioConstructor !== 'function') {
-            state.unavailable[name] = true;
-            return null;
-        }
-
-        const audio = new AudioConstructor();
-        audio.src = src;
-        audio.loop = loop;
-        audio.preload = 'metadata';
-        audio.volume = 0;
-        audio.muted = state.isMuted;
-
-        audio.addEventListener('error', () => {
-            cancelFade(name);
-            state.unavailable[name] = true;
-            state.playing[name] = false;
-            if (state.activeTrack === name) {
-                state.activeTrack = 'none';
-            }
-            notify();
-        });
-
-        audio.addEventListener('ended', () => {
-            if (!loop) {
-                cancelFade(name);
-                state.playing[name] = false;
-                if (state.activeTrack === name) {
-                    state.activeTrack = 'none';
-                }
-                notify();
-            }
-        });
-
-        return audio;
-    };
-
-    const cancelFade = (name) => {
-        const timerId = activeFades.get(name);
-        if (timerId !== undefined) {
-            clearInterval(timerId);
-            activeFades.delete(name);
+    const cancelFade = () => {
+        if (fadeTimerId !== null) {
+            clearInterval(fadeTimerId);
+            fadeTimerId = null;
         }
     };
 
-    const fadeVolume = (name, targetVolume, durationMs, onComplete) => {
-        const audio = tracks[name];
+    const fadeVolume = (toVolume, durationMs, onComplete) => {
         if (!audio) {
             if (typeof onComplete === 'function') {
                 onComplete();
@@ -120,12 +52,12 @@ export function createAudioManager(config, options = {}) {
             return;
         }
 
-        cancelFade(name);
+        cancelFade();
 
-        const clampedTarget = clampVolume(targetVolume);
+        const clampedTarget = clampVolume(toVolume);
         const startVolume = clampVolume(audio.volume);
 
-        if (durationMs <= 0 || Math.abs(clampedTarget - startVolume) < 0.005) {
+        if (durationMs <= 0 || Math.abs(clampedTarget - startVolume) < 0.004) {
             audio.volume = clampedTarget;
             if (typeof onComplete === 'function') {
                 onComplete();
@@ -136,77 +68,50 @@ export function createAudioManager(config, options = {}) {
         const totalSteps = Math.max(1, Math.round(durationMs / fadeStepMs));
         let currentStep = 0;
 
-        const timerId = setInterval(() => {
+        fadeTimerId = setInterval(() => {
             currentStep += 1;
             const progress = Math.min(1, currentStep / totalSteps);
-            // Smooth ease-out curve agar perubahan volume terasa lembut
             const eased = 1 - Math.pow(1 - progress, 2);
-            const nextVol = startVolume + (clampedTarget - startVolume) * eased;
-            audio.volume = clampVolume(nextVol);
+            audio.volume = clampVolume(startVolume + (clampedTarget - startVolume) * eased);
 
             if (progress >= 1) {
-                cancelFade(name);
+                cancelFade();
                 audio.volume = clampedTarget;
                 if (typeof onComplete === 'function') {
                     onComplete();
                 }
             }
         }, fadeStepMs);
-
-        activeFades.set(name, timerId);
     };
 
-    const stopTrackImmediately = (name) => {
-        const audio = tracks[name];
-        cancelFade(name);
-        if (audio) {
-            audio.pause();
-            audio.volume = 0;
-        }
-        state.playing[name] = false;
-        if (state.activeTrack === name) {
-            state.activeTrack = 'none';
-        }
-    };
+    // Inisialisasi tepat satu instance Audio (tidak pernah dibuat ulang)
+    const src = config?.letter?.src;
+    if (src && typeof AudioConstructor === 'function') {
+        audio = new AudioConstructor();
+        audio.src = src;
+        audio.loop = true;
+        audio.preload = 'metadata';
+        audio.volume = 0;
+        audio.muted = false;
 
-    const fadeOutAndPause = (name, durationMs = fadeDurationMs) => {
-        const audio = tracks[name];
-        if (!audio) {
-            return;
-        }
-
-        if (audio.paused && !state.playing[name]) {
-            cancelFade(name);
-            audio.volume = 0;
-            return;
-        }
-
-        state.playing[name] = false;
-        if (state.activeTrack === name) {
-            state.activeTrack = 'none';
-        }
-        notify();
-
-        fadeVolume(name, 0, durationMs, () => {
-            audio.pause();
-            audio.volume = 0;
+        audio.addEventListener('error', () => {
+            cancelFade();
+            state.unavailable = true;
+            state.isPlaying = false;
             notify();
         });
-    };
+    } else {
+        state.unavailable = true;
+    }
 
-    const startTrack = async (name, durationMs = fadeDurationMs) => {
-        const audio = tracks[name];
-        if (!audio || state.unavailable[name]) {
-            state.unavailable[name] = true;
+    const startPlayback = async (durationMs) => {
+        if (!audio || state.unavailable) {
+            state.unavailable = true;
             notify();
             return false;
         }
 
-        // Pastikan track lain benar-benar berhenti agar tidak pernah bertumpuk
-        const otherTrack = name === 'letter' ? 'ending' : 'letter';
-        stopTrackImmediately(otherTrack);
-
-        cancelFade(name);
+        cancelFade();
         audio.muted = state.isMuted;
         audio.volume = 0;
 
@@ -216,132 +121,78 @@ export function createAudioManager(config, options = {}) {
                 await playPromise;
             }
 
-            state.blocked[name] = false;
-            state.playing[name] = true;
-            state.startedOnce[name] = true;
-            state.activeTrack = name;
+            state.blocked = false;
+            state.isPlaying = true;
             notify();
 
-            fadeVolume(name, state.volumes[name], durationMs);
+            fadeVolume(state.volume, durationMs);
             return true;
         } catch (error) {
-            state.playing[name] = false;
+            state.isPlaying = false;
             if (error && error.name === 'NotAllowedError') {
-                state.blocked[name] = true;
+                state.blocked = true;
             } else {
-                state.unavailable[name] = true;
+                state.unavailable = true;
             }
             notify();
             return false;
         }
     };
 
-    // Inisialisasi tepat dua elemen audio (tidak pernah dibuat ulang per scene)
-    tracks.letter = createTrack('letter', config?.letter?.src, true);
-    tracks.ending = createTrack('ending', config?.ending?.src, false);
+    const pausePlayback = () => {
+        if (!audio) {
+            return;
+        }
+
+        state.isPlaying = false;
+        notify();
+
+        fadeVolume(0, softToggleFadeMs, () => {
+            audio.pause();
+            audio.volume = 0;
+            notify();
+        });
+    };
 
     return {
-        getState: () => ({
-            ...state,
-            playing: { ...state.playing },
-            startedOnce: { ...state.startedOnce },
-            unavailable: { ...state.unavailable },
-            blocked: { ...state.blocked },
-            volumes: { ...state.volumes },
-        }),
+        getState: () => ({ ...state }),
 
         handleLetterOpened() {
             if (state.hasOpened) {
                 return Promise.resolve(false);
             }
             state.hasOpened = true;
-            return startTrack('letter', fadeDurationMs);
+            return startPlayback(fadeInMs);
         },
 
-        handleSceneChange() {
-            // Musik 1 tetap berjalan tanpa restart atau fade tambahan.
-        },
-
-        handleEndingEntered() {
-            fadeOutAndPause('letter', fadeDurationMs);
-        },
-
-        handleEndingLeft() {
-            // Jangan otomatis memutar Musik 1 kembali; cukup jeda Musik 2 jika sedang berjalan.
-            if (state.playing.ending) {
-                fadeOutAndPause('ending', softPauseFadeMs);
-            }
-        },
-
-        toggleLetter() {
-            if (state.unavailable.letter) {
+        togglePlay() {
+            if (state.unavailable) {
                 notify();
                 return Promise.resolve(false);
             }
-            if (state.playing.letter) {
-                fadeOutAndPause('letter', softPauseFadeMs);
+            if (state.isPlaying) {
+                pausePlayback();
                 return Promise.resolve(false);
             }
-            return startTrack('letter', 650);
-        },
-
-        toggleEnding() {
-            if (state.unavailable.ending) {
-                notify();
-                return Promise.resolve(false);
-            }
-            // Pastikan Musik 1 benar-benar berhenti sebelum Musik 2 mulai.
-            stopTrackImmediately('letter');
-
-            if (state.playing.ending) {
-                fadeOutAndPause('ending', softPauseFadeMs);
-                return Promise.resolve(false);
-            }
-
-            const fadeInMs = state.startedOnce.ending ? 650 : fadeDurationMs;
-            return startTrack('ending', fadeInMs);
+            return startPlayback(650);
         },
 
         toggleMute() {
             state.isMuted = !state.isMuted;
-            if (tracks.letter) {
-                tracks.letter.muted = state.isMuted;
-            }
-            if (tracks.ending) {
-                tracks.ending.muted = state.isMuted;
+            if (audio) {
+                audio.muted = state.isMuted;
             }
             notify();
             return state.isMuted;
         },
 
-        setVolume(name, value) {
-            if (name !== 'letter' && name !== 'ending') {
-                return;
-            }
-
-            const clamped = clampVolume(value);
-            state.volumes[name] = clamped;
-
-            if (clamped > 0 && state.isMuted) {
-                state.isMuted = false;
-                if (tracks.letter) tracks.letter.muted = false;
-                if (tracks.ending) tracks.ending.muted = false;
-            }
-
-            const audio = tracks[name];
-            if (audio && state.playing[name]) {
-                cancelFade(name);
-                audio.volume = clamped;
-            }
-
-            notify();
-        },
-
         destroy() {
-            cancelFade('letter');
-            cancelFade('ending');
-            stopTrackImmediately('letter');
-            stopTrackImmediately('ending');
+            cancelFade();
+            if (audio) {
+                audio.pause();
+                audio.volume = 0;
+            }
+            state.isPlaying = false;
         },
     };
 }
@@ -363,25 +214,14 @@ export function initLetterAudio() {
 
     const controlsText = config.controls || {};
 
-    // Elemen kontrol Musik 1 (floating pill)
     const musicPill = document.querySelector('[data-music-control]');
-    const letterToggleBtn = document.querySelector('[data-audio-toggle]');
-    const letterPlayIcon = letterToggleBtn?.querySelector('[data-icon-play]');
-    const letterPauseIcon = letterToggleBtn?.querySelector('[data-icon-pause]');
-    const letterBars = document.querySelector('[data-audio-bars]');
-    const letterMuteBtn = document.querySelector('[data-audio-mute]');
-    const letterVolumeInput = document.querySelector('[data-audio-volume]');
-    const letterStatusEl = document.querySelector('[data-audio-status]');
-
-    // Elemen kontrol Musik 2 (ending player)
-    const endingPlayBtn = document.querySelector('[data-ending-play]');
-    const endingPlayIcon = endingPlayBtn?.querySelector('[data-ending-icon-play]');
-    const endingPauseIcon = endingPlayBtn?.querySelector('[data-ending-icon-pause]');
-    const endingPlayText = endingPlayBtn?.querySelector('[data-ending-play-text]');
-    const endingBars = document.querySelector('[data-ending-bars]');
-    const endingMuteBtn = document.querySelector('[data-ending-mute]');
-    const endingVolumeInput = document.querySelector('[data-ending-volume]');
-    const endingStatusEl = document.querySelector('[data-ending-status]');
+    const toggleBtn = document.querySelector('[data-audio-toggle]');
+    const playIcon = toggleBtn?.querySelector('[data-icon-play]');
+    const pauseIcon = toggleBtn?.querySelector('[data-icon-pause]');
+    const muteBtn = document.querySelector('[data-audio-mute]');
+    const volIcon = muteBtn?.querySelector('[data-icon-volume]');
+    const mutedIcon = muteBtn?.querySelector('[data-icon-muted]');
+    const statusEl = document.querySelector('[data-audio-status]');
 
     const setPillVisible = (visible) => {
         if (!musicPill) {
@@ -393,169 +233,66 @@ export function initLetterAudio() {
         musicPill.inert = !visible;
     };
 
-    const syncMuteButton = (btn, isMuted) => {
-        if (!btn) {
-            return;
-        }
-        const volIcon = btn.querySelector('[data-icon-volume]');
-        const mutedIcon = btn.querySelector('[data-icon-muted]');
-        if (volIcon) volIcon.classList.toggle('hidden', isMuted);
-        if (mutedIcon) mutedIcon.classList.toggle('hidden', !isMuted);
-        btn.setAttribute('aria-pressed', String(isMuted));
-        btn.setAttribute(
-            'aria-label',
-            isMuted
-                ? controlsText.unmute_label || 'Nyalakan suara'
-                : controlsText.mute_label || 'Bisukan suara'
-        );
-    };
-
     const syncUI = (state) => {
-        // Sinkronisasi Musik 1
-        const letterPlaying = state.playing.letter;
-        if (letterToggleBtn) {
-            letterToggleBtn.setAttribute('aria-pressed', String(letterPlaying));
-            letterToggleBtn.setAttribute(
+        if (toggleBtn) {
+            toggleBtn.setAttribute('aria-pressed', String(state.isPlaying));
+            toggleBtn.setAttribute(
                 'aria-label',
-                letterPlaying
+                state.isPlaying
                     ? controlsText.pause_label || 'Jeda musik'
                     : controlsText.play_label || 'Putar musik'
             );
         }
-        if (letterPlayIcon) letterPlayIcon.classList.toggle('hidden', letterPlaying);
-        if (letterPauseIcon) letterPauseIcon.classList.toggle('hidden', !letterPlaying);
-        if (letterBars) letterBars.classList.toggle('is-playing', letterPlaying && !state.isMuted && state.volumes.letter > 0);
-        syncMuteButton(letterMuteBtn, state.isMuted);
+        if (playIcon) playIcon.classList.toggle('hidden', state.isPlaying);
+        if (pauseIcon) pauseIcon.classList.toggle('hidden', !state.isPlaying);
 
-        if (letterVolumeInput) {
-            const pct = Math.round(state.volumes.letter * 100);
-            if (Number(letterVolumeInput.value) !== pct) {
-                letterVolumeInput.value = String(pct);
-            }
+        if (muteBtn) {
+            muteBtn.setAttribute('aria-pressed', String(state.isMuted));
+            muteBtn.setAttribute(
+                'aria-label',
+                state.isMuted
+                    ? controlsText.unmute_label || 'Nyalakan suara'
+                    : controlsText.mute_label || 'Bisukan suara'
+            );
         }
+        if (volIcon) volIcon.classList.toggle('hidden', state.isMuted);
+        if (mutedIcon) mutedIcon.classList.toggle('hidden', !state.isMuted);
 
-        if (letterStatusEl) {
-            let statusMsg = letterPlaying
+        if (statusEl) {
+            let statusMsg = state.isPlaying
                 ? controlsText.playing_text || 'Musik diputar'
                 : controlsText.paused_text || 'Musik dijeda';
             let showVisibly = false;
 
-            if (state.unavailable.letter) {
-                statusMsg = controlsText.unavailable_text || 'File audio belum tersedia';
+            if (state.unavailable) {
+                statusMsg = controlsText.unavailable_text || 'Audio belum tersedia';
                 showVisibly = true;
-            } else if (state.blocked.letter) {
+            } else if (state.blocked) {
                 statusMsg = controlsText.blocked_text || 'Ketuk untuk memutar musik';
                 showVisibly = true;
             }
 
-            letterStatusEl.textContent = statusMsg;
-            letterStatusEl.classList.toggle('sr-only', !showVisibly);
-        }
-
-        // Sinkronisasi Musik 2 (Ending)
-        const endingPlaying = state.playing.ending;
-        if (endingPlayBtn) {
-            endingPlayBtn.setAttribute('aria-pressed', String(endingPlaying));
-            const btnLabel = endingPlaying
-                ? controlsText.ending_pause_text || 'Jeda lagu'
-                : state.startedOnce.ending
-                  ? controlsText.ending_resume_text || 'Lanjutkan lagu'
-                  : controlsText.ending_play_text || 'Putar lagu';
-
-            endingPlayBtn.setAttribute('aria-label', btnLabel);
-            if (endingPlayText) {
-                endingPlayText.textContent = btnLabel;
-            }
-        }
-        if (endingPlayIcon) endingPlayIcon.classList.toggle('hidden', endingPlaying);
-        if (endingPauseIcon) endingPauseIcon.classList.toggle('hidden', !endingPlaying);
-        if (endingBars) endingBars.classList.toggle('is-playing', endingPlaying && !state.isMuted && state.volumes.ending > 0);
-        syncMuteButton(endingMuteBtn, state.isMuted);
-
-        if (endingVolumeInput) {
-            const pct = Math.round(state.volumes.ending * 100);
-            if (Number(endingVolumeInput.value) !== pct) {
-                endingVolumeInput.value = String(pct);
-            }
-        }
-
-        if (endingStatusEl) {
-            if (state.unavailable.ending) {
-                endingStatusEl.textContent = controlsText.unavailable_text || 'File audio belum tersedia';
-            } else if (state.blocked.ending) {
-                endingStatusEl.textContent = controlsText.blocked_text || 'Ketuk untuk memutar musik';
-            } else if (endingPlaying) {
-                endingStatusEl.textContent = controlsText.playing_text || 'Musik diputar';
-            } else if (state.startedOnce.ending) {
-                endingStatusEl.textContent = controlsText.paused_text || 'Musik dijeda';
-            } else {
-                endingStatusEl.textContent = '';
-            }
+            statusEl.textContent = statusMsg;
+            statusEl.classList.toggle('sr-only', !showVisibly);
         }
     };
 
     const manager = createAudioManager(config, { onStateChange: syncUI });
 
-    // Integrasi event dari navigation.js
     window.addEventListener('letter:opened', () => {
         setPillVisible(true);
         manager.handleLetterOpened();
     });
 
-    window.addEventListener('letter:scene-change', () => {
-        manager.handleSceneChange();
-    });
-
-    window.addEventListener('letter:ending-entered', () => {
-        setPillVisible(false);
-        manager.handleEndingEntered();
-    });
-
-    window.addEventListener('letter:ending-left', () => {
-        manager.handleEndingLeft();
-        setPillVisible(true);
-    });
-
-    // Kontrol Musik 1
-    if (letterToggleBtn) {
-        letterToggleBtn.addEventListener('click', () => {
-            manager.toggleLetter();
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+            manager.togglePlay();
         });
     }
 
-    if (letterMuteBtn) {
-        letterMuteBtn.addEventListener('click', () => {
+    if (muteBtn) {
+        muteBtn.addEventListener('click', () => {
             manager.toggleMute();
-        });
-    }
-
-    if (letterVolumeInput) {
-        letterVolumeInput.addEventListener('input', (event) => {
-            const target = event.currentTarget;
-            manager.setVolume('letter', Number(target.value) / 100);
-        });
-    }
-
-    // Kontrol Musik 2 (Ending)
-    if (endingPlayBtn) {
-        endingPlayBtn.addEventListener('click', async () => {
-            const started = await manager.toggleEnding();
-            if (started) {
-                window.dispatchEvent(new CustomEvent('letter:ending-song-started'));
-            }
-        });
-    }
-
-    if (endingMuteBtn) {
-        endingMuteBtn.addEventListener('click', () => {
-            manager.toggleMute();
-        });
-    }
-
-    if (endingVolumeInput) {
-        endingVolumeInput.addEventListener('input', (event) => {
-            const target = event.currentTarget;
-            manager.setVolume('ending', Number(target.value) / 100);
         });
     }
 

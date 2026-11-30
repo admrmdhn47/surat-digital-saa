@@ -18,7 +18,8 @@ class VercelConfigTest extends TestCase
         $this->assertIsArray($config);
         $this->assertSame('npm run build', $config['buildCommand']);
         $this->assertSame('public', $config['outputDirectory']);
-        $this->assertSame('vercel-php@0.9.0', $config['functions']['api/index.php']['runtime']);
+        $this->assertSame('vercel-php@0.8.0', $config['functions']['api/index.php']['runtime']);
+        $this->assertSame('public/{audio,images}/**', $config['functions']['api/index.php']['excludeFiles']);
         $this->assertSame('production', $config['env']['APP_ENV']);
         $this->assertSame('false', $config['env']['APP_DEBUG']);
         $this->assertSame('cookie', $config['env']['SESSION_DRIVER']);
@@ -31,6 +32,7 @@ class VercelConfigTest extends TestCase
         $vercelIgnore = file_get_contents(base_path('.vercelignore'));
         $this->assertStringContainsString('.env', $vercelIgnore);
         $this->assertStringContainsString('/vendor', $vercelIgnore);
+        $this->assertStringContainsString('public/images/foto 1.png', $vercelIgnore);
     }
 
     public function test_trusted_https_proxy_generates_https_asset_urls(): void

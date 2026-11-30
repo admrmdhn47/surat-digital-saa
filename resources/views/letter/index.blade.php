@@ -4,16 +4,17 @@
     $audioConfig = [
         'letter' => [
             'src' => asset($letter['audio']['letter']['path'] ?? 'audio/letter-music.mp3'),
-            'volume' => (float) ($letter['audio']['letter']['volume'] ?? 0.30),
+            'volume' => (float) ($letter['audio']['letter']['volume'] ?? 0.28),
             'label' => $letter['audio']['letter']['label'] ?? 'Musik Latar',
         ],
-        'ending' => [
-            'src' => asset($letter['audio']['ending']['path'] ?? 'audio/jatuh-suka.mp3'),
-            'volume' => (float) ($letter['audio']['ending']['volume'] ?? 0.65),
-            'label' => $letter['audio']['ending']['label'] ?? 'Jatuh Suka — Tulus',
-        ],
-        'fadeDurationMs' => (int) ($letter['audio']['fade_duration_ms'] ?? 1800),
+        'fadeInMs' => (int) ($letter['audio']['fade_in_ms'] ?? 3000),
         'controls' => $letter['audio']['controls'] ?? [],
+    ];
+
+    $letterPayload = [
+        'paragraphs' => $letter['content']['paragraphs'] ?? [],
+        'signature' => $letter['content']['signature'] ?? '',
+        'typewriter' => $letter['typewriter'] ?? [],
     ];
 @endphp
 
@@ -21,19 +22,20 @@
     <div
         id="letter-experience"
         class="w-full flex flex-col items-center justify-center"
-        data-current-stage="cover"
+        data-current-stage="intro"
         data-audio-config='@json($audioConfig)'
+        data-letter-content='@json($letterPayload)'
     >
-        {{-- Kontrol Musik Minimalis (Musik 1 — Latar Membaca) --}}
+        {{-- Kontrol Musik Minimalis (Play/Pause & Mute/Unmute saja) --}}
         @include('letter.partials.music-control')
 
-        {{-- Halaman 1: Cover / Opening --}}
+        {{-- Slide 1–4: Interactive Intro Sebelum Surat Utama --}}
+        @include('letter.partials.intro')
+
+        {{-- Slide 5: Cover Amplop Surat Utama --}}
         @include('letter.partials.cover')
 
-        {{-- Halaman 2: Scene Pesan Bertahap --}}
-        @include('letter.partials.scenes')
-
-        {{-- Halaman Penutup (Ending Page & Lagu "Jatuh Suka") --}}
-        @include('letter.partials.ending')
+        {{-- Satu Halaman Surat Panjang --}}
+        @include('letter.partials.letter-body')
     </div>
 @endsection

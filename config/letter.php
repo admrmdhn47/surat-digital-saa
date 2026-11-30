@@ -17,137 +17,169 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Halaman 1 — Cover / Pembuka
+    | Interactive Intro (Slide 1–4 Sebelum Sampul Surat Utama / Slide 5)
+    |--------------------------------------------------------------------------
+    */
+    'intro' => [
+        'total_steps' => 5,
+        'slides' => [
+            [
+                'step' => 1,
+                'mood' => 'playful',
+                'lines' => [
+                    'Hei, Saa. Sebentar.',
+                    'Ada sesuatu yang mau kusampaikan.',
+                    'Tapi sebelum itu, pilih dulu.',
+                ],
+                'choices' => [
+                    [
+                        'label' => 'Ya, lanjut',
+                        'response' => 'Oke, santai.',
+                    ],
+                    [
+                        'label' => 'Apaan?',
+                        'response' => 'Sabar, sebentar.',
+                    ],
+                ],
+            ],
+            [
+                'step' => 2,
+                'mood' => 'playful',
+                'lines' => [
+                    'Kok buru-buru?',
+                    'Belum apa-apa, sudah penasaran.',
+                ],
+                'button' => [
+                    'label' => 'Lanjut',
+                    'response' => 'Yaudah, lanjut.',
+                ],
+            ],
+            [
+                'step' => 3,
+                'mood' => 'playful',
+                'lines' => [
+                    'Sebenarnya...',
+                    'Nggak ada apa-apa sih di halaman ini.',
+                    'Cuma pengen bikin kamu nunggu sebentar.',
+                ],
+                'button' => [
+                    'label' => 'Serius?',
+                    'response' => 'Hehe, iya. Sedikit iseng.',
+                ],
+            ],
+            [
+                'step' => 4,
+                'mood' => 'sincere',
+                'lines' => [
+                    'Oke, maaf.',
+                    'Aku nggak mau bikin kamu kesal.',
+                    'Sebenarnya ada sesuatu yang mau kusampaikan. Mungkin lebih baik kamu baca sendiri.',
+                ],
+                'button' => [
+                    'label' => 'Oke, mana?',
+                ],
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Halaman 1 — Cover / Sampul Amplop (Slide 5)
     |--------------------------------------------------------------------------
     */
     'cover' => [
-        'eyebrow' => 'Untuk seseorang yang mungkin tidak pernah tahu...',
         'headline' => 'Ada sesuatu yang ingin kusampaikan.',
-        'button_label' => 'Buka surat',
+        'envelope_aria_label' => 'Buka surat',
         'seal_initials' => 'S',
-        'hint' => 'Disarankan membuka dengan suara menyala',
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Navigasi Scene
+    | Isi Surat (Satu Halaman Panjang dengan Efek Mengetik)
     |--------------------------------------------------------------------------
+    | Setiap elemen mewakili satu paragraf yang akan diketik secara berurutan.
     */
-    'navigation' => [
-        'next_label' => 'Lanjut membaca',
-        'prev_label' => 'Kembali',
-        'to_ending_label' => 'Untuk bagian terakhir...',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Halaman 2 — Isi Surat (Bertahap per Scene)
-    |--------------------------------------------------------------------------
-    | Anda bebas menambah, mengurangi, atau mengubah urutan scene di bawah ini.
-    | Setiap paragraf mendukung baris baru (\n) untuk bait atau jeda puitis.
-    | Semua teks saat ini adalah placeholder sementara untuk Anda ganti sendiri.
-    */
-    'scenes' => [
-        [
-            'label' => 'Bagian Pertama',
-            'title' => '[Placeholder Judul — Pembukaan]',
-            'paragraphs' => [
-                '[Placeholder paragraf 1: Tuliskan pembukaan hangat dan alasan mengapa surat digital ini dibuat.]',
-                '[Placeholder paragraf 2: Anda dapat menambahkan konteks singkat agar penerima merasa tenang saat mulai membaca.]',
+    'content' => [
+        'paragraphs' => [
+            [
+                'text' => 'Hai, apa kabar?...',
+                'style' => 'opening',
+            ],
+            [
+                'text' => 'Semoga hari-harimu selalu baik ya, meski aku tak pernah tahu bagaimana kamu melewatinya. Ada sesuatu yang ingin kusampaikan, meski mungkin terdengar aneh bagimu.',
+                'style' => 'body',
+            ],
+            [
+                'text' => 'Aku merindukanmu, sangat-sangat merindukanmu. Padahal kita belum pernah bertemu, dan sudah lama tidak saling sapa, bahkan belum pernah benar-benar menjadi dua orang yang saling mengenal. Tapi anehnya, rasa rinduku semakin kuat dan terus menguat setiap waktu.',
+                'style' => 'body',
+            ],
+            [
+                'text' => 'Kadang aku membayangkan, bagaimana rasanya jika suatu hari kita benar-benar bertemu? Jika namamu bukan lagi sekadar seseorang yang kukenal dari jauh, melainkan seseorang yang bisa kutanya tentang harinya, kudengar ceritanya, dan kusambut tawanya.',
+                'style' => 'body',
+            ],
+            [
+                'text' => 'Lucu ya? Merindukan seseorang yang belum pernah kita miliki.',
+                'style' => 'italic',
+            ],
+            [
+                'text' => 'Aku tak ingin mendahului takdir, tak ingin memaksakan pertemuan. Aku hanya ingin percaya bahwa jika memang ada jalan untuk kita, semesta akan menemukan cara mempertemukan dua orang yang selama ini hanya saling tahu, tanpa benar-benar mengenal.',
+                'style' => 'body',
+            ],
+            [
+                'text' => 'Sampai saat itu tiba, mungkin aku akan tetap menyimpan namamu dalam doa-doa sederhana. Bukan meminta kamu segera datang, melainkan semoga kamu selalu baik-baik saja, di mana pun kamu berada, dan semoga segala hal yang sedang kamu perjuangkan perlahan menemukan jalannya.',
+                'style' => 'body',
+            ],
+            [
+                'text' => 'Dan jika suatu hari nanti kita benar-benar bertemu, semoga aku bisa tersenyum dan berkata,',
+                'style' => 'body',
+            ],
+            [
+                'text' => '"Akhirnya, seseorang yang selama ini hanya kurindukan dari jauh, kini ada di hadapanku."',
+                'style' => 'quote',
             ],
         ],
-        [
-            'label' => 'Bagian Kedua',
-            'title' => '[Placeholder Judul — Isi Perasaan]',
-            'paragraphs' => [
-                '[Placeholder paragraf 1: Tuliskan inti perasaan yang ingin Anda sampaikan dengan tulus.]',
-                '[Placeholder paragraf 2: Pisahkan menjadi beberapa paragraf pendek agar nyaman dibaca di layar HP.]',
-            ],
-        ],
-        [
-            'label' => 'Bagian Ketiga',
-            'title' => '[Placeholder Judul — Hal yang Ingin Diungkapkan]',
-            'paragraphs' => [
-                '[Placeholder paragraf 1: Tuliskan hal-hal yang selama ini mungkin hanya tersimpan dan belum sempat terucap.]',
-                '[Placeholder paragraf 2: Tetap gunakan bahasa yang jujur, lembut, dan mengalir alami.]',
-            ],
-        ],
-        [
-            'label' => 'Bagian Keempat',
-            'title' => '[Placeholder Judul — Pesan Sebelum Penutup]',
-            'paragraphs' => [
-                '[Placeholder paragraf 1: Tuliskan pesan terakhir sebelum masuk ke halaman penutup dan lagu.]',
-                '[Placeholder paragraf 2: Pastikan nadanya hangat dan tidak memberi tekanan bagi penerima.]',
-            ],
-        ],
+        'signature' => '— seseorang yang selalu merindukanmu. 🤍',
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Transisi Penutup & Lagu Akhir
+    | Konfigurasi Typewriter
     |--------------------------------------------------------------------------
+    | Ubah nilai milidetik (ms) di bawah ini jika ingin menyesuaikan tempo ketikan.
     */
-    'ending_intro' => [
-        'lead' => 'Dan setelah semua kata ini...',
-        'sublead' => 'Biarkan lagu ini menyampaikan sisanya.',
-        'play_button' => 'Putar lagu',
-    ],
-
-    'song' => [
-        'title' => 'Jatuh Suka',
-        'artist' => 'Tulus',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Halaman Penutup (Ending Page)
-    |--------------------------------------------------------------------------
-    | Semua kalimat di bawah ini adalah placeholder sementara yang mudah diganti.
-    | Baris baru (\n) pada closing_message akan tetap terjaga saat ditampilkan.
-    */
-    'ending_final' => [
-        'eyebrow' => 'Penutup',
-        'closing_message' => 'Dan jika suatu hari nanti kata-kata ini sampai kepadamu, semoga kamu tahu bahwa pernah ada seseorang yang menyimpan rasa ini dengan begitu tulus.',
-        'footnote' => 'Terima kasih sudah meluangkan waktu untuk membaca sampai akhir.',
-        'lines' => [
-            'Tak ada yang perlu kamu jawab. Aku hanya ingin kamu tahu.',
-        ],
-        'signature' => '— seseorang yang menyimpan banyak kata.',
+    'typewriter' => [
+        'start_delay_ms' => 2500,
+        'char_delay_ms' => 80,
+        'opening_pause_ms' => 4000,
+        'comma_pause_ms' => 600,
+        'period_pause_ms' => 1200,
+        'question_pause_ms' => 1500,
+        'exclamation_pause_ms' => 1200,
+        'paragraph_pause_ms' => 2000,
+        'signature_pause_ms' => 2200,
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Konfigurasi Audio
+    | Konfigurasi Audio (Satu Track Musik Latar)
     |--------------------------------------------------------------------------
-    | Letakkan file audio lokal Anda di dalam folder public/audio/:
-    | - public/audio/letter-music.mp3 (Musik 1: latar saat membaca)
-    | - public/audio/jatuh-suka.mp3   (Musik 2: lagu penutup)
     */
     'audio' => [
         'letter' => [
             'path' => 'audio/letter-music.mp3',
             'label' => 'Musik Latar',
-            'volume' => 0.30,
+            'volume' => 0.28,
         ],
-        'ending' => [
-            'path' => 'audio/jatuh-suka.mp3',
-            'label' => 'Jatuh Suka — Tulus',
-            'volume' => 0.65,
-        ],
-        'fade_duration_ms' => 1800,
+        'fade_in_ms' => 3000,
         'controls' => [
             'play_label' => 'Putar musik',
             'pause_label' => 'Jeda musik',
             'mute_label' => 'Bisukan suara',
             'unmute_label' => 'Nyalakan suara',
-            'volume_label' => 'Atur volume musik',
             'playing_text' => 'Musik diputar',
             'paused_text' => 'Musik dijeda',
             'blocked_text' => 'Ketuk untuk memutar musik',
-            'unavailable_text' => 'File audio belum tersedia',
-            'ending_play_text' => 'Putar lagu',
-            'ending_pause_text' => 'Jeda lagu',
-            'ending_resume_text' => 'Lanjutkan lagu',
+            'unavailable_text' => 'Audio belum tersedia',
         ],
     ],
 ];

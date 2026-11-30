@@ -9,6 +9,15 @@
     <title>{{ $letter['meta']['title'] ?? 'Sebuah Surat' }}</title>
     <meta name="description" content="{{ $letter['meta']['description'] ?? 'Ada sebuah catatan kecil untukmu.' }}">
 
+    {{-- Favicon & Ikon Website (Desktop, Mobile, Apple Touch Icon, Google Search) --}}
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon-48x48.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192x192.png') }}">
+    <link rel="shortcut icon" href="{{ asset('images/favicon.png') }}" type="image/png">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
+
     {{-- Open Graph netral untuk preview link WhatsApp --}}
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ $letter['meta']['og_title'] ?? ($letter['meta']['title'] ?? 'Sebuah Surat') }}">
@@ -25,15 +34,22 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-ivory text-espresso font-sans antialiased selection:bg-rose/25 selection:text-espresso overflow-x-hidden min-h-dvh relative">
-    {{-- Lapisan cahaya lembut & tekstur kertas halus --}}
+    {{-- Lapisan cahaya lembut, kelopak halus, & tekstur kertas --}}
     <div class="ambient-glow pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
+    <div class="ambient-motes pointer-events-none fixed inset-0 z-[5] overflow-hidden" aria-hidden="true">
+        <span class="mote mote-1"></span>
+        <span class="mote mote-2"></span>
+        <span class="mote mote-3"></span>
+        <span class="mote mote-4"></span>
+        <span class="mote mote-5"></span>
+    </div>
     <div class="paper-grain pointer-events-none fixed inset-0 z-10" aria-hidden="true"></div>
 
-    {{-- Bingkai garis tipis dekoratif di layar lebih lebar --}}
-    <div class="pointer-events-none fixed inset-3 sm:inset-5 md:inset-7 border border-beige/45 rounded-xs z-20" aria-hidden="true"></div>
+    {{-- Bingkai garis tipis dekoratif yang menghormati safe-area HP --}}
+    <div class="safe-frame pointer-events-none fixed border border-beige/45 rounded-xs z-20" aria-hidden="true"></div>
 
     {{-- Konten utama --}}
-    <main id="letter-app" class="relative z-30 min-h-dvh w-full flex flex-col items-center justify-center px-5 pt-16 pb-10 sm:px-8 sm:py-14">
+    <main id="letter-app" class="letter-main relative z-30 min-h-dvh w-full flex flex-col items-center justify-center px-3.5 min-[375px]:px-5 sm:px-8">
         @yield('content')
     </main>
 </body>
