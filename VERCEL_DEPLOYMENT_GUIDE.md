@@ -1,13 +1,13 @@
-# Panduan Deployment Website Surat Digital ke Vercel Hobby (Gratis)
+# Panduan Deployment Website Surat Digital ke Vercel Hobby (Container + FrankenPHP)
 
-Panduan ini disusun langkah demi langkah dengan bahasa sederhana agar Anda dapat men-deploy website surat digital Laravel 12 ini ke **Vercel Hobby (\$0 / gratis)** menggunakan link HTTPS publik tanpa perlu membeli domain.
+Panduan ini disusun langkah demi langkah dengan bahasa sederhana agar Anda dapat men-deploy website surat digital Laravel 12 ini ke **Vercel Hobby (\$0 / gratis)** menggunakan **Vercel Container Runtime resmi (FrankenPHP + PHP 8.4)** dengan link HTTPS publik tanpa perlu membeli domain.
 
 > **Kondisi proyek saat ini (sudah siap):**
 > - Isi surat asli sudah terpasang di `config/letter.php`.
 > - Pengantar interaktif **Slide 1–4** dan **Slide 5 (amplop utama)** sudah lengkap.
 > - File musik **`public/audio/letter-music.mp3`** sudah tersedia (~3,63 MB, MP3 valid).
 > - Seluruh aset **favicon** (desktop, mobile, Apple Touch Icon) sudah tersedia di `public/favicon.ico` dan `public/images/`.
-> - Konfigurasi Vercel menggunakan runtime komunitas **`vercel-php@0.8.0` (PHP 8.4)** dengan static asset CDN (`outputDirectory: "public"`).
+> - Konfigurasi deployment menggunakan **Vercel Container Runtime (`Dockerfile` + `Caddyfile` + `dunglas/frankenphp:alpine-php8.4`)** yang didukung resmi oleh Vercel.
 > - *Catatan privasi:* `noindex, nofollow` dan `robots.txt` mencegah website muncul di Google, tetapi **bukan password** — siapa pun yang memiliki link tetap bisa membuka surat.
 
 ---
@@ -47,13 +47,13 @@ git push -u origin main
 
 ---
 
-## 4. File yang Otomatis Tidak Diunggah
+## 4. File yang Otomatis Tidak Masuk Image Deployment
 
-File sensitif dan folder berat sudah otomatis dikecualikan oleh `.gitignore` dan `.vercelignore`:
-- `.env` (berisi `APP_KEY` lokal) — **tidak masuk Git maupun Vercel**.
-- `/vendor` dan `/node_modules` — diinstal otomatis oleh Vercel saat deploy.
-- `/public/build` — dibangun otomatis oleh Vercel via `npm run build`.
-- `public/images/foto 1.png` — dikecualikan dari deploy Vercel karena salinan resminya sudah ada di `public/images/favicon.png`.
+File sensitif dan folder berat sudah otomatis dikecualikan oleh `.gitignore`, `.dockerignore`, dan `.vercelignore`:
+- `.env` (berisi `APP_KEY` lokal) — **tidak masuk Git maupun container image**.
+- `/vendor` dan `/node_modules` — diinstal otomatis di dalam tahap build `Dockerfile`.
+- `/public/build` — dibangun otomatis oleh Vite di dalam `Dockerfile`.
+- `public/images/foto 1.png` — dikecualikan dari image container karena salinan resminya sudah ada di `public/images/favicon.png`.
 
 ---
 
@@ -85,15 +85,15 @@ Buka bagian **Environment Variables** sebelum klik Deploy, lalu tambahkan:
 | `APP_ENV` | `production` | Mode produksi |
 | `APP_DEBUG` | `false` | Wajib `false` agar detail error tidak tampil ke pengunjung |
 
-> Pengaturan serverless lain (`APP_CONFIG_CACHE`, `VIEW_COMPILED_PATH=/tmp/storage/framework/views`, `SESSION_DRIVER=cookie`, `CACHE_STORE=array`, `LOG_CHANNEL=stderr`) sudah diatur otomatis di dalam `vercel.json`.
+> Pengaturan stateless (`SESSION_DRIVER=cookie`, `CACHE_STORE=array`, `QUEUE_CONNECTION=sync`, `LOG_CHANNEL=stderr`) sudah diatur sebagai default di dalam `Dockerfile`.
 
 ---
 
 ## 8. Deploy Pertama
 
-1. Biarkan **Framework Preset** pada **Other** (semua build & routing sudah diatur oleh `vercel.json`).
-2. Klik tombol **Deploy** dan tunggu sekitar 1–2 menit hingga status menjadi **Ready**.
-3. Salin link HTTPS publik Anda (misalnya `https://sebuah-surat.vercel.app`).
+1. Biarkan **Framework Preset** sesuai deteksi otomatis dari `vercel.json` (**Container**).
+2. Klik tombol **Deploy** dan tunggu sekitar 2–3 menit (build container pertama membangun Node Vite, Composer, dan FrankenPHP; deploy berikutnya akan jauh lebih cepat berkat cache).
+3. Setelah status menjadi **Ready**, salin link HTTPS publik Anda (misalnya `https://sebuah-surat.vercel.app`).
 4. Jika URL final berbeda dari `APP_URL` yang diisi di langkah 7, perbarui `APP_URL` di **Settings → Environment Variables**, lalu klik **Redeploy** di tab **Deployments**.
 
 ---
@@ -113,8 +113,8 @@ Uji langsung di **HP Anda (Android/iPhone)** dan melalui **chat pribadi WhatsApp
 
 ## 10. Troubleshooting Singkat
 
-- **500 Internal Server Error**: Periksa apakah `APP_KEY` sudah terisi lengkap (`base64:...`) di **Settings → Environment Variables**, lalu **Redeploy**. Cek tab **Logs** di Vercel jika error masih berlanjut.
-- **CSS/JS tidak termuat (404 `/build/...`)**: Pastikan `buildCommand` adalah `npm run build` dan `outputDirectory` adalah `public`, lalu lakukan **Redeploy** dengan mencentang *Clear Build Cache*.
+- **500 Internal Server Error**: Periksa apakah `APP_KEY` sudah terisi lengkap (`base64:...`) di **Settings → Environment Variables**, lalu **Redeploy**. Cek tab **Logs** di dashboard Vercel untuk melihat pesan error detail.
+- **Asset CSS/JS atau Audio 404**: Pastikan build `Dockerfile` di tab **Build Logs** Vercel selesai tanpa error pada tahap `npm run build` dan `composer install`.
 - **Musik tidak langsung bunyi di HP**: Pastikan volume HP menyala (di iPhone, matikan *Silent Mode* di tombol samping) dan coba ketuk ikon Play di pojok kanan atas.
 
 ---

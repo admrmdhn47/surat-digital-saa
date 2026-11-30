@@ -6,33 +6,51 @@ use Tests\TestCase;
 
 class VercelConfigTest extends TestCase
 {
-    public function test_vercel_configuration_files_are_valid_and_safe(): void
+    public function test_vercel_container_configuration_files_are_valid_and_safe(): void
     {
         $vercelJsonPath = base_path('vercel.json');
+        $dockerfilePath = base_path('Dockerfile');
+        $caddyfilePath = base_path('Caddyfile');
+        $dockerignorePath = base_path('.dockerignore');
+
         $this->assertFileExists($vercelJsonPath);
-        $this->assertFileExists(base_path('api/index.php'));
-        $this->assertFileExists(base_path('.vercelignore'));
+        $this->assertFileExists($dockerfilePath);
+        $this->assertFileExists($caddyfilePath);
+        $this->assertFileExists($dockerignorePath);
         $this->assertFileExists(base_path('VERCEL_DEPLOYMENT_GUIDE.md'));
+        $this->assertFileDoesNotExist(base_path('api/index.php'));
 
         $config = json_decode(file_get_contents($vercelJsonPath), true);
         $this->assertIsArray($config);
-        $this->assertSame('npm run build', $config['buildCommand']);
-        $this->assertSame('public', $config['outputDirectory']);
-        $this->assertSame('vercel-php@0.8.0', $config['functions']['api/index.php']['runtime']);
-        $this->assertSame('public/{audio,images}/**', $config['functions']['api/index.php']['excludeFiles']);
-        $this->assertSame('production', $config['env']['APP_ENV']);
-        $this->assertSame('false', $config['env']['APP_DEBUG']);
-        $this->assertSame('cookie', $config['env']['SESSION_DRIVER']);
-        $this->assertSame('array', $config['env']['CACHE_STORE']);
-        $this->assertArrayNotHasKey('APP_KEY', $config['env']);
+        $this->assertSame('container', $config['framework']);
+        $this->assertArrayNotHasKey('functions', $config);
+
+        $dockerfile = file_get_contents($dockerfilePath);
+        $this->assertStringContainsString('FROM node:22-alpine AS assets', $dockerfile);
+        $this->assertStringContainsString('FROM composer:2 AS vendor', $dockerfile);
+        $this->assertStringContainsString('FROM dunglas/frankenphp:alpine-php8.4', $dockerfile);
+        $this->assertStringContainsString('npm run build', $dockerfile);
+        $this->assertStringContainsString('APP_ENV=production', $dockerfile);
+        $this->assertStringContainsString('APP_DEBUG=false', $dockerfile);
+        $this->assertStringNotContainsString('APP_KEY=', $dockerfile);
+
+        $caddyfile = file_get_contents($caddyfilePath);
+        $this->assertStringContainsString(':{$PORT:80}', $caddyfile);
+        $this->assertStringContainsString('root * /app/public', $caddyfile);
+        $this->assertStringContainsString('php_server', $caddyfile);
+        $this->assertStringContainsString('X-Robots-Tag "noindex, nofollow"', $caddyfile);
+
+        $dockerignore = file_get_contents($dockerignorePath);
+        $this->assertStringContainsString('.env', $dockerignore);
+        $this->assertStringContainsString('/vendor', $dockerignore);
+        $this->assertStringContainsString('public/images/foto 1.png', $dockerignore);
 
         $robots = file_get_contents(public_path('robots.txt'));
         $this->assertStringContainsString('Disallow: /', $robots);
 
-        $vercelIgnore = file_get_contents(base_path('.vercelignore'));
-        $this->assertStringContainsString('.env', $vercelIgnore);
-        $this->assertStringContainsString('/vendor', $vercelIgnore);
-        $this->assertStringContainsString('public/images/foto 1.png', $vercelIgnore);
+        // Pastikan file asli lokal milik user tidak dihapus
+        $this->assertFileExists(public_path('images/foto 1.png'));
+        $this->assertFileExists(public_path('audio/letter-music.mp3'));
     }
 
     public function test_trusted_https_proxy_generates_https_asset_urls(): void

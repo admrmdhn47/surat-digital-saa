@@ -1,0 +1,18 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+/vendor
+/node_modules
+/public/build
+/tests
+.phpunit.result.cache
+*.log
+storage/logs/*.log
+storage/framework/views/*.php
+storage/framework/sessions/*
+storage/framework/cache/data/*
+bootstrap/cache/*.php
+public/images/foto 1.png
+VERCEL_DEPLOYMENT_GUIDE.md
