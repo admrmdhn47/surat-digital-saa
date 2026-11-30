@@ -32,7 +32,7 @@ RUN composer install \
 # -----------------------------------------------------------------------------
 # Stage 3: Runtime Production (FrankenPHP + PHP 8.4 + Caddy)
 # -----------------------------------------------------------------------------
-FROM dunglas/frankenphp:alpine-php8.4
+FROM dunglas/frankenphp:1-php8.4-alpine
 
 RUN install-php-extensions \
     bcmath \

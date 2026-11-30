@@ -28,7 +28,7 @@ class VercelConfigTest extends TestCase
         $dockerfile = file_get_contents($dockerfilePath);
         $this->assertStringContainsString('FROM node:22-alpine AS assets', $dockerfile);
         $this->assertStringContainsString('FROM composer:2 AS vendor', $dockerfile);
-        $this->assertStringContainsString('FROM dunglas/frankenphp:alpine-php8.4', $dockerfile);
+        $this->assertStringContainsString('FROM dunglas/frankenphp:1-php8.4-alpine', $dockerfile);
         $this->assertStringContainsString('npm run build', $dockerfile);
         $this->assertStringContainsString('APP_ENV=production', $dockerfile);
         $this->assertStringContainsString('APP_DEBUG=false', $dockerfile);

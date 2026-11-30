@@ -7,7 +7,7 @@ Panduan ini disusun langkah demi langkah dengan bahasa sederhana agar Anda dapat
 > - Pengantar interaktif **Slide 1–4** dan **Slide 5 (amplop utama)** sudah lengkap.
 > - File musik **`public/audio/letter-music.mp3`** sudah tersedia (~3,63 MB, MP3 valid).
 > - Seluruh aset **favicon** (desktop, mobile, Apple Touch Icon) sudah tersedia di `public/favicon.ico` dan `public/images/`.
-> - Konfigurasi deployment menggunakan **Vercel Container Runtime (`Dockerfile` + `Caddyfile` + `dunglas/frankenphp:alpine-php8.4`)** yang didukung resmi oleh Vercel.
+> - Konfigurasi deployment menggunakan **Vercel Container Runtime (`Dockerfile` + `Caddyfile` + `dunglas/frankenphp:1-php8.4-alpine`)** yang didukung resmi oleh Vercel.
 > - *Catatan privasi:* `noindex, nofollow` dan `robots.txt` mencegah website muncul di Google, tetapi **bukan password** — siapa pun yang memiliki link tetap bisa membuka surat.
 
 ---
