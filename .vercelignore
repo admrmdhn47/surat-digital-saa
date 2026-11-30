@@ -1,0 +1,10 @@
+/vendor
+/node_modules
+/tests
+/.git
+/.github
+.env
+.env.*
+!.env.example
+*.log
+VERCEL_DEPLOYMENT_GUIDE.md
