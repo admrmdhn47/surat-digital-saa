@@ -48,7 +48,7 @@ WORKDIR /app
 COPY . /app
 COPY --from=vendor /app/vendor /app/vendor
 COPY --from=assets /app/public/build /app/public/build
-COPY Caddyfile /etc/caddy/Caddyfile
+COPY Caddyfile /etc/frankenphp/Caddyfile
 
 # Siapkan direktori writable Laravel dan discover package
 RUN mkdir -p storage/framework/cache/data \
@@ -71,3 +71,5 @@ ENV APP_ENV=production \
     PORT=80
 
 EXPOSE 80
+
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]

@@ -29,12 +29,15 @@ class VercelConfigTest extends TestCase
         $this->assertStringContainsString('FROM node:22-alpine AS assets', $dockerfile);
         $this->assertStringContainsString('FROM composer:2 AS vendor', $dockerfile);
         $this->assertStringContainsString('FROM dunglas/frankenphp:1-php8.4-alpine', $dockerfile);
+        $this->assertStringContainsString('COPY Caddyfile /etc/frankenphp/Caddyfile', $dockerfile);
+        $this->assertStringContainsString('CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]', $dockerfile);
         $this->assertStringContainsString('npm run build', $dockerfile);
         $this->assertStringContainsString('APP_ENV=production', $dockerfile);
         $this->assertStringContainsString('APP_DEBUG=false', $dockerfile);
         $this->assertStringNotContainsString('APP_KEY=', $dockerfile);
 
         $caddyfile = file_get_contents($caddyfilePath);
+        $this->assertStringContainsString('auto_https off', $caddyfile);
         $this->assertStringContainsString(':{$PORT:80}', $caddyfile);
         $this->assertStringContainsString('root * /app/public', $caddyfile);
         $this->assertStringContainsString('php_server', $caddyfile);
